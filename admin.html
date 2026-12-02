@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상품 검수 · 데일리핏</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #182421; background: #f4f6f4; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; }
+  header { background: #173c33; color: white; }
+  .top, main { max-width: 1180px; margin: auto; padding: 24px; }
+  .top, .toolbar, .actions, .heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .top, .heading { justify-content: space-between; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 20px; }
+  h3 { font-size: 16px; }
+  main { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 20px; align-items: start; }
+  aside, section { background: white; border: 1px solid #dce5df; border-radius: 16px; padding: 22px; }
+  button, input, select, textarea, .link { font: inherit; }
+  button, .link { cursor: pointer; border: 1px solid #bbc9c1; border-radius: 8px; background: white; color: #182421; padding: 8px 12px; text-decoration: none; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary, button[aria-pressed="true"] { background: #17634f; color: white; border-color: #17634f; }
+  .top button[aria-pressed="true"] { background: #d6efe4; border-color: #d6efe4; color: #173c33; }
+  :focus-visible { outline: 3px solid #549985; outline-offset: 2px; }
+  #products { padding: 0; margin: 16px 0 0; list-style: none; display: grid; gap: 8px; }
+  .product { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 10px; }
+  .product[aria-current="true"] { background: #e8f4ee; border-color: #549985; }
+  .product small { display: block; color: #52675e; }
+  .status { white-space: nowrap; border-radius: 16px; padding: 4px 8px; font-size: 12px; color: #47544e; background: #eef1ef; }
+  .status[data-state="검수 완료"] { color: #155340; background: #d9f1e5; }
+  .status[data-state="검수 대기"] { color: #684500; background: #fff0c6; }
+  .status[data-state="수정 요청"] { color: #9b2f24; background: #fbe6e2; }
+  label { display: grid; gap: 6px; font-size: 14px; }
+  input, select, textarea { min-width: 0; width: 100%; padding: 8px; border: 1px solid #bbc9c1; border-radius: 8px; background: white; color: inherit; }
+  input:disabled, select:disabled { opacity: 1; background: #f4f6f4; }
+  input[aria-invalid="true"] { border-color: #b13a2e; }
+  #lookup { max-width: 300px; margin: 16px 0 4px; }
+  #editor > * { margin-top: 18px; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 6px 4px; text-align: left; }
+  th { font-size: 13px; background: #f4f6f4; }
+  td:first-child input { min-width: 110px; }
+  td input { min-width: 64px; }
+  td button { white-space: nowrap; }
+  .model { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .warning { color: #9b2f24; font-size: 14px; }
+  .note { color: #465951; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #message { margin-top: 12px; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    .top, main { padding: 16px; }
+    aside, section { padding: 16px; }
+  }
+  @media (max-width: 420px) { .model { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>상품 검수</h1>
+    <div class="toolbar">
+      <div role="group" aria-label="역할 전환">
+        <button id="author" type="button" aria-pressed="true">작성자</button>
+        <button id="reviewer" type="button" aria-pressed="false">검토자</button>
+      </div>
+      <button id="reset" type="button">데이터 초기화</button>
+      <a class="link" href="a.html">고객 화면</a>
+    </div>
+  </div>
+</header>
+<main>
+  <aside aria-labelledby="products-title">
+    <h2 id="products-title">상품별 상태</h2>
+    <ul id="products"></ul>
+  </aside>
+  <section aria-labelledby="editor-title">
+    <h2 id="editor-title">상품 정보</h2>
+    <label id="lookup">상품 번호 <input id="product-id" autocomplete="off" spellcheck="false" aria-describedby="lookup-error"></label>
+    <p id="lookup-error" class="warning" role="status"></p>
+    <div id="editor" hidden>
+      <div class="heading"><h3 id="product-name"></h3><span id="state" class="status"></span></div>
+      <div class="heading"><h3 id="measure-title">실측표 (cm)</h3><button id="add" type="button">항목 추가</button></div>
+      <div class="table-wrap">
+        <table aria-labelledby="measure-title"><thead id="columns"></thead><tbody id="measurements"></tbody></table>
+      </div>
+      <p id="measure-error" class="warning" role="status" hidden>숫자(cm)로 입력해주세요</p>
+      <h3>모델 정보</h3>
+      <div class="model">
+        <label>키(cm) <input id="height" type="number" min="1" step="any"></label>
+        <label>몸무게(kg) <input id="weight" type="number" min="1" step="any"></label>
+        <label>착용 사이즈 <select id="size"></select></label>
+      </div>
+      <p id="review-note" class="note" hidden></p>
+      <label id="reason-field" hidden>반려 사유 <textarea id="reason" rows="3" required></textarea></label>
+      <div class="actions" id="author-actions">
+        <button id="save" type="button">임시 저장</button>
+        <button id="submit" type="button" class="primary">검수 요청</button>
+      </div>
+      <div class="actions" id="reviewer-actions" hidden>
+        <button id="reject" type="button">반려</button>
+        <button id="approve" type="button" class="primary">승인</button>
+      </div>
+    </div>
+    <p id="message" class="note" role="status"></p>
+  </section>
+</main>
+<script>
+// Initial values mirror the product catalog in a.html.
+const PRODUCTS = [
+  {"id":"denim","name":"와이드 데님 팬츠","sizes":["S","M","L"],"measure":{"cols":["허리","허벅지","밑위","총장"],"rows":{"S":[72,31,28,100],"M":[76,32.5,29,101],"L":[80,34,30,102]}},"model":{"height":168,"weight":54,"size":"M"}},
+  {"id":"tee","name":"베이직 반팔 티셔츠","sizes":["S","M","L"],"measure":{"cols":["어깨","가슴","총장"],"rows":{"S":[44,50,66],"M":[46,53,68],"L":[48,56,70]}},"model":null},
+  {"id":"shirt","name":"오버핏 린넨 셔츠","sizes":["M","L"],"measure":null,"model":{"height":172,"weight":56,"size":"M"}},
+  {"id":"cardigan","name":"울 블렌드 니트 가디건","sizes":["FREE"],"measure":{"cols":["어깨","가슴","총장"],"rows":{"FREE":[50,58,64]}},"model":{"height":166,"weight":50,"size":"FREE"}},
+  {"id":"skirt","name":"코튼 롱 스커트","sizes":["S","M"],"measure":null,"model":null},
+  {"id":"bag","name":"캔버스 숄더백","sizes":["ONE SIZE"],"measure":null,"model":null}
+];
+const STORAGE_PREFIX = "dailyfit.product-review.v1.";
+const EMPTY = "미입력";
+const PENDING = "검수 대기";
+const APPROVED = "검수 완료";
+const REJECTED = "수정 요청";
+const byId = (id) => document.getElementById(id);
+const productInput = byId("product-id");
+const message = byId("message");
+const measurements = byId("measurements");
+const modelFields = ["height", "weight", "size"];
+let role = "author";
+let product;
+let record;
+let loadedRaw;
+
+function initialRecord(item) {
+  const approved = item.measure || item.model ? { measure: item.measure, model: item.model } : null;
+  return { status: approved ? APPROVED : EMPTY, approved, draft: null, submitted: false, reason: "" };
+}
+
+function readRecord(item) {
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + item.id);
+    const saved = JSON.parse(raw);
+    return { raw, record: saved ?? initialRecord(item) };
+  } catch {
+    return { raw: undefined, record: initialRecord(item) };
+  }
+}
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderList() {
+  byId("products").replaceChildren(...PRODUCTS.map((item) => {
+    const { status } = readRecord(item).record;
+    const button = element("button");
+    button.type = "button";
+    button.className = "product";
+    if (item === product) button.setAttribute("aria-current", "true");
+    const label = element("span", item.name);
+    label.append(element("small", item.id));
+    const badge = element("span", status);
+    badge.className = "status";
+    badge.dataset.state = status;
+    button.append(label, badge);
+    button.onclick = () => {
+      productInput.value = item.id;
+      loadProduct();
+    };
+    const listItem = element("li");
+    listItem.append(button);
+    return listItem;
+  }));
+}
+
+function addMeasurement(name = "", values = []) {
+  const row = element("tr");
+  [name, ...product.sizes.map((_, index) => values[index] ?? "")].forEach((value, index) => {
+    const cell = element("td");
+    const input = element("input");
+    input.value = value;
+    input.disabled = role === "reviewer";
+    input.setAttribute("aria-label", index ? product.sizes[index - 1] + " 실측값 (cm)" : "실측 항목명");
+    if (index) {
+      input.inputMode = "decimal";
+      input.setAttribute("aria-describedby", "measure-error");
+    }
+    cell.append(input);
+    row.append(cell);
+  });
+  if (role === "author") {
+    const cell = element("td");
+    const remove = element("button", "삭제");
+    remove.type = "button";
+    remove.onclick = () => {
+      row.remove();
+      updateValidation();
+    };
+    cell.append(remove);
+    row.append(cell);
+  }
+  measurements.append(row);
+  return row.querySelector("input");
+}
+
+function loadProduct() {
+  const id = productInput.value.trim();
+  product = PRODUCTS.find((item) => item.id === id);
+  byId("lookup-error").textContent = id && !product ? "등록되지 않은 상품 번호입니다" : "";
+  message.textContent = "";
+  byId("editor").hidden = !product;
+  renderList();
+  if (!product) return;
+
+  ({ raw: loadedRaw, record } = readRecord(product));
+  const { measure, model } = record.draft ?? record.approved ?? {};
+  const reviewing = role === "reviewer";
+  const canReview = reviewing && record.status === PENDING && record.submitted;
+  byId("product-name").textContent = product.name;
+  byId("state").textContent = record.status;
+  byId("state").dataset.state = record.status;
+  byId("add").hidden = reviewing;
+  byId("author-actions").hidden = reviewing;
+  byId("reviewer-actions").hidden = !reviewing;
+  byId("reason-field").hidden = !canReview;
+  byId("reason").value = "";
+  byId("approve").disabled = !canReview;
+  byId("reject").disabled = true;
+
+  const note = byId("review-note");
+  note.hidden = !record.reason;
+  note.textContent = record.reason ? "반려 사유 — " + record.reason : "";
+
+  const header = element("tr");
+  for (const name of ["실측 항목명", ...product.sizes]) {
+    const cell = element("th", name);
+    cell.scope = "col";
+    header.append(cell);
+  }
+  if (!reviewing) header.append(element("td"));
+  byId("columns").replaceChildren(header);
+  measurements.replaceChildren();
+  measure?.cols.forEach((name, index) => addMeasurement(name, product.sizes.map((size) => measure.rows[size][index])));
+  byId("size").replaceChildren(...["", ...product.sizes].map((size) => new Option(size || "선택 안 함", size)));
+  for (const field of modelFields) {
+    byId(field).value = model?.[field] ?? "";
+    byId(field).disabled = reviewing;
+  }
+  updateValidation();
+}
+
+function validMeasurement(value) {
+  return /^\d+(?:\.\d+)?$/.test(value) && Number(value) >= 1 && Number(value) <= 200;
+}
+
+function updateValidation() {
+  let complete = true;
+  let invalid = false;
+  for (const row of measurements.rows) {
+    const [name, ...values] = row.querySelectorAll("input");
+    if (!name.value.trim()) complete = false;
+    for (const input of values) {
+      const value = input.value.trim();
+      const valid = validMeasurement(value);
+      if (!valid) complete = false;
+      if (value && !valid) invalid = true;
+      input.setAttribute("aria-invalid", String(Boolean(value) && !valid));
+    }
+  }
+  byId("measure-error").hidden = !invalid;
+  const hasModel = modelFields.some((field) => byId(field).value);
+  const validModel = modelFields.every((field) => byId(field).validity.valid);
+  byId("submit").disabled = !complete || !validModel || !(measurements.rows.length || hasModel || record.approved);
+}
+
+function formValues() {
+  const rows = Array.from(measurements.rows, (row) =>
+    Array.from(row.querySelectorAll("input"), (input) => input.value.trim()));
+  const measure = rows.length ? {
+    cols: rows.map(([name]) => name),
+    rows: Object.fromEntries(product.sizes.map((size, index) => [
+      size, rows.map((row) => {
+        const value = row[index + 1];
+        return validMeasurement(value) ? Number(value) : value;
+      })
+    ]))
+  } : null;
+  const model = Object.fromEntries(modelFields.map((field) => {
+    const value = byId(field).value;
+    return [field, value && field !== "size" ? Number(value) : value || null];
+  }));
+  return { measure, model: Object.values(model).some((value) => value !== null) ? model : null };
+}
+
+function persist(next, feedback) {
+  const key = STORAGE_PREFIX + product.id;
+  try {
+    if (localStorage.getItem(key) !== loadedRaw) {
+      loadProduct();
+      message.textContent = "다른 탭에서 상품 정보가 변경되었습니다. 최신 값을 다시 확인해주세요.";
+      return;
+    }
+    localStorage.setItem(key, JSON.stringify(next));
+  } catch {
+    message.textContent = "브라우저 저장소에 저장할 수 없습니다.";
+    return;
+  }
+  loadProduct();
+  message.textContent = feedback;
+}
+
+function saveDraft(submitting) {
+  if (role !== "author" || !product || (submitting && byId("submit").disabled)) return;
+  const draft = formValues();
+  if (!submitting && JSON.stringify(draft) === JSON.stringify(record.draft ?? record.approved)) {
+    message.textContent = "임시 저장했습니다.";
+    return;
+  }
+  const status = submitting || record.status === APPROVED ? PENDING : record.status;
+  persist({ ...record, draft, status, submitted: submitting, reason: submitting ? "" : record.reason },
+    submitting ? "검수를 요청했습니다." : "임시 저장했습니다.");
+}
+
+function decide(approved) {
+  if (role !== "reviewer" || !record?.submitted || record.status !== PENDING) return;
+  const reason = byId("reason").value.trim();
+  if (!approved && !reason) return;
+  const next = approved
+    ? { status: APPROVED, approved: record.draft, draft: null, submitted: false, reason: "" }
+    : { ...record, status: REJECTED, submitted: false, reason };
+  persist(next, approved ? "승인했습니다." : "반려했습니다.");
+}
+
+for (const name of ["author", "reviewer"]) {
+  byId(name).onclick = () => {
+    if (role === name) return;
+    role = name;
+    byId("author").setAttribute("aria-pressed", String(role === "author"));
+    byId("reviewer").setAttribute("aria-pressed", String(role === "reviewer"));
+    loadProduct();
+  };
+}
+byId("reset").onclick = () => {
+  try {
+    for (const item of PRODUCTS) localStorage.removeItem(STORAGE_PREFIX + item.id);
+  } catch {
+    message.textContent = "브라우저 저장소를 초기화할 수 없습니다.";
+    return;
+  }
+  loadProduct();
+  message.textContent = "데이터를 초기화했습니다.";
+};
+productInput.addEventListener("input", loadProduct);
+byId("editor").addEventListener("input", updateValidation);
+byId("reason").addEventListener("input", () => {
+  byId("reject").disabled = !byId("reason").value.trim();
+});
+byId("add").onclick = () => {
+  addMeasurement().focus();
+  updateValidation();
+};
+byId("save").onclick = () => saveDraft(false);
+byId("submit").onclick = () => saveDraft(true);
+byId("approve").onclick = () => decide(true);
+byId("reject").onclick = () => decide(false);
+window.addEventListener("storage", (event) => {
+  if (event.key === null || event.key?.startsWith(STORAGE_PREFIX)) renderList();
+});
+productInput.value = PRODUCTS[0].id;
+loadProduct();
+</script>
+</body>
+</html>

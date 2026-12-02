@@ -195,6 +195,30 @@ const salePrice = (p) => Math.round(p.price * (100 - p.discount) / 100 / 100) * 
 const findProduct = (id) => PRODUCTS.find((p) => p.id === id);
 const cartCount = () => state.cart.reduce((s, i) => s + i.qty, 0);
 
+const REVIEW_STORAGE_PREFIX = "dailyfit.product-review.v1.";
+function approvedFit(product) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(REVIEW_STORAGE_PREFIX + product.id));
+    if (saved && Object.hasOwn(saved, "approved")) return saved.approved ?? {};
+  } catch {
+    // Keep the catalog defaults if storage is unavailable.
+  }
+  return { measure: product.measure, model: product.model };
+}
+
+function escapeText(value) {
+  return String(value).replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char]);
+}
+
+function modelFitText(model) {
+  const fitting = [
+    model.height != null ? escapeText(model.height) + "cm" : "",
+    model.weight != null ? escapeText(model.weight) + "kg" : "",
+    model.size ? escapeText(model.size) + " 착용" : ""
+  ].filter(Boolean);
+  return "모델 " + fitting.join(" · ");
+}
+
 function go(page, productId) {
   state.page = page;
   if (productId) state.productId = productId;
@@ -260,14 +284,16 @@ function HomePage() {
 // 5. 화면: 상품 상세
 // ===================================================
 function DetailPage() {
-  const p = findProduct(state.productId);
+  const product = findProduct(state.productId);
+  const { measure, model } = approvedFit(product);
+  const p = { ...product, measure, model };
   const detailImages = Array.from({ length: 12 }, (_, i) => `<div class="detail-img">상세 이미지 ${i + 1}/12</div>`).join("");
   // 실측 사이즈 표: 상세 이미지 12장 아래, 페이지 맨 아래에 있음
   const sizeTable = p.measure ? `
     <div class="size-table">
       <h4>실측 사이즈 (cm)</h4>
-      <table><tr><th>사이즈</th>${p.measure.cols.map((c) => `<th>${c}</th>`).join("")}</tr>
-      ${Object.entries(p.measure.rows).map(([s, v]) => `<tr><td>${s}</td>${v.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}
+      <table><tr><th>사이즈</th>${p.measure.cols.map((c) => `<th>${escapeText(c)}</th>`).join("")}</tr>
+      ${Object.entries(p.measure.rows).map(([s, v]) => `<tr><td>${escapeText(s)}</td>${v.map((x) => `<td>${escapeText(x)}</td>`).join("")}</tr>`).join("")}
       </table>
     </div>` : "";
   return `${topBar(true)}
@@ -296,7 +322,7 @@ function DetailPage() {
 function openSheet() {
   state.sheetOpen = true;
   render();
-  if (findProduct(state.productId).measure) {
+  if (approvedFit(findProduct(state.productId)).measure) {
     console.info("option_sheet_size_chart_impression", { productId: state.productId });
   }
 }
@@ -317,7 +343,7 @@ function OptionSheet(p) {
         <b>옵션 선택</b>
         ${p.measure ? `<button type="button" class="measure-link" aria-haspopup="dialog" aria-controls="measure-sheet" onclick="openSizeChart()">실측표 보기 ›</button>` : ""}
       </div>
-      ${p.model ? `<p class="model-fit">모델 ${p.model.height}cm · ${p.model.weight}kg · ${p.model.size} 착용</p>` : ""}
+      ${p.model ? `<p class="model-fit">${modelFitText(p.model)}</p>` : ""}
       <p class="label">사이즈</p>
       ${p.sizes.map((s) => `
         <button class="radio ${state.selectedSize === s.size ? "on" : ""}" ${s.stock === "품절" ? "disabled" : ""} onclick="pickSize('${s.size}')">
@@ -339,8 +365,8 @@ function OptionSheet(p) {
         <div class="size-table">
           <h4>실측 사이즈 (cm)</h4>
           <table>
-            <thead><tr><th scope="col">사이즈</th>${p.measure.cols.map((column) => `<th scope="col">${column}</th>`).join("")}</tr></thead>
-            <tbody>${Object.entries(p.measure.rows).map(([size, values]) => `<tr><th scope="row">${size}</th>${values.map((value) => `<td>${value}</td>`).join("")}</tr>`).join("")}</tbody>
+            <thead><tr><th scope="col">사이즈</th>${p.measure.cols.map((column) => `<th scope="col">${escapeText(column)}</th>`).join("")}</tr></thead>
+            <tbody>${Object.entries(p.measure.rows).map(([size, values]) => `<tr><th scope="row">${escapeText(size)}</th>${values.map((value) => `<td>${escapeText(value)}</td>`).join("")}</tr>`).join("")}</tbody>
           </table>
         </div>
       </dialog>` : ""}`;
@@ -395,6 +421,13 @@ function render() {
   const pages = { home: HomePage, detail: DetailPage, cart: CartPage, done: DonePage };
   document.getElementById("app").innerHTML = pages[state.page]();
 }
+window.addEventListener("storage", (event) => {
+  if (state.page === "detail" && (event.key === null || event.key === REVIEW_STORAGE_PREFIX + state.productId)) {
+    const measurementOpen = document.getElementById("measure-sheet")?.open;
+    render();
+    if (measurementOpen) document.getElementById("measure-sheet")?.showModal();
+  }
+});
 render();
 </script>
 </body>
