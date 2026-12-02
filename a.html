@@ -30,6 +30,10 @@
   .thumb { aspect-ratio: 3 / 4; background: #F1EEE9; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
   .card .brand { font-size: 12px; color: #888; margin-top: 8px; }
   .card .name { font-size: 14px; margin-top: 2px; line-height: 1.35; }
+  .size-badge { display: inline-block; margin-top: 8px; padding: 2px 7px; border-radius: 4px; background: #111; color: #FFF; font-size: 11px; font-weight: 700; }
+  .thumb { position: relative; }
+  .thumb .size-badge { position: absolute; top: 8px; left: 8px; margin: 0; }
+  .info .size-badge { margin: 0 0 6px; font-size: 12px; }
   .price-row { display: flex; gap: 6px; align-items: baseline; margin-top: 4px; }
   .dc { color: #E5484D; font-weight: 700; }
   .price { font-weight: 700; }
@@ -206,6 +210,23 @@ function approvedFit(product) {
   return { measure: product.measure, model: product.model };
 }
 
+function todayText() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+// 운영자 페이지에서 검수 완료된 뱃지 중 노출 기간 안에 있는 것만 보여줌
+function activeBadge(product) {
+  const badge = approvedFit(product).badge;
+  const today = todayText();
+  return badge?.text && badge.start <= today && today <= badge.end ? badge.text : "";
+}
+
+function badgeTag(product) {
+  const text = activeBadge(product);
+  return text ? `<span class="size-badge">${escapeText(text)}</span>` : "";
+}
+
 function escapeText(value) {
   return String(value).replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char]);
 }
@@ -270,7 +291,7 @@ function HomePage() {
     <div class="chips">${cats.map((c) => `<button class="chip ${c === state.category ? "on" : ""}" onclick="state.category='${c}'; render()">${c}</button>`).join("")}</div>
     <div class="grid">${list.map((p) => `
       <button class="card" onclick="go('detail','${p.id}')">
-        <div class="thumb">${productImage(p, 100)}</div>
+        <div class="thumb">${productImage(p, 100)}${badgeTag(p)}</div>
         <p class="brand">${p.brand}</p>
         <p class="name">${p.name}</p>
         ${priceRow(p)}
@@ -299,6 +320,7 @@ function DetailPage() {
   return `${topBar(true)}
     <div class="hero">${productImage(p, 220)}<span class="counter">1/5</span></div>
     <div class="info">
+      ${badgeTag(product)}
       <p class="brand">${p.brand} ›</p>
       <p class="name">${p.name}</p>
       ${p.discount ? `<p class="origin">${won(p.price)}</p>` : ""}
@@ -422,6 +444,10 @@ function render() {
   document.getElementById("app").innerHTML = pages[state.page]();
 }
 window.addEventListener("storage", (event) => {
+  if (state.page === "home" && (event.key === null || event.key?.startsWith(REVIEW_STORAGE_PREFIX))) {
+    render();
+    return;
+  }
   if (state.page === "detail" && (event.key === null || event.key === REVIEW_STORAGE_PREFIX + state.productId)) {
     const measurementOpen = document.getElementById("measure-sheet")?.open;
     render();

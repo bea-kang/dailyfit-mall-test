@@ -79,7 +79,8 @@
   </aside>
   <section aria-labelledby="editor-title">
     <h2 id="editor-title">상품 정보</h2>
-    <label id="lookup">상품 번호 <input id="product-id" autocomplete="off" spellcheck="false" aria-describedby="lookup-error"></label>
+    <label id="lookup">상품 번호 (item id) <input id="product-id" autocomplete="off" spellcheck="false" aria-describedby="lookup-error"></label>
+    <p class="note" id="lookup-hint">예: denim · tee · shirt · cardigan · skirt · bag</p>
     <p id="lookup-error" class="warning" role="status"></p>
     <div id="editor" hidden>
       <div class="heading"><h3 id="product-name"></h3><span id="state" class="status"></span></div>
@@ -94,6 +95,13 @@
         <label>몸무게(kg) <input id="weight" type="number" min="1" step="any"></label>
         <label>착용 사이즈 <select id="size"></select></label>
       </div>
+      <h3>사이즈 업데이트 뱃지</h3>
+      <div class="model">
+        <label>뱃지 문구 <select id="badge-text"><option value="">선택 안 함</option><option>롱기장 추가</option><option>숏기장 추가</option></select></label>
+        <label>노출 시작일 <input id="badge-start" type="date"></label>
+        <label>노출 종료일 <input id="badge-end" type="date"></label>
+      </div>
+      <p id="badge-error" class="warning" role="status" hidden>노출 기간을 확인해주세요</p>
       <p id="review-note" class="note" hidden></p>
       <label id="reason-field" hidden>반려 사유 <textarea id="reason" rows="3" required></textarea></label>
       <div class="actions" id="author-actions">
@@ -128,6 +136,7 @@ const productInput = byId("product-id");
 const message = byId("message");
 const measurements = byId("measurements");
 const modelFields = ["height", "weight", "size"];
+const badgeFields = { text: "badge-text", start: "badge-start", end: "badge-end" };
 let role = "author";
 let product;
 let record;
@@ -162,7 +171,9 @@ function renderList() {
     button.className = "product";
     if (item === product) button.setAttribute("aria-current", "true");
     const label = element("span", item.name);
-    label.append(element("small", item.id));
+    const listed = readRecord(item).record;
+    const shownBadge = (listed.draft ?? listed.approved)?.badge;
+    label.append(element("small", item.id + (shownBadge?.text ? " · 뱃지: " + shownBadge.text : "")));
     const badge = element("span", status);
     badge.className = "status";
     badge.dataset.state = status;
@@ -217,7 +228,7 @@ function loadProduct() {
   if (!product) return;
 
   ({ raw: loadedRaw, record } = readRecord(product));
-  const { measure, model } = record.draft ?? record.approved ?? {};
+  const { measure, model, badge } = record.draft ?? record.approved ?? {};
   const reviewing = role === "reviewer";
   const canReview = reviewing && record.status === PENDING && record.submitted;
   byId("product-name").textContent = product.name;
@@ -250,6 +261,10 @@ function loadProduct() {
     byId(field).value = model?.[field] ?? "";
     byId(field).disabled = reviewing;
   }
+  for (const [key, field] of Object.entries(badgeFields)) {
+    byId(field).value = badge?.[key] ?? "";
+    byId(field).disabled = reviewing;
+  }
   updateValidation();
 }
 
@@ -273,8 +288,14 @@ function updateValidation() {
   }
   byId("measure-error").hidden = !invalid;
   const hasModel = modelFields.some((field) => byId(field).value);
+  const badgeText = byId("badge-text").value;
+  const badgeStart = byId("badge-start").value;
+  const badgeEnd = byId("badge-end").value;
+  const badgeInvalid = Boolean(badgeText) && (!badgeStart || !badgeEnd || badgeStart > badgeEnd);
+  byId("badge-error").hidden = !badgeInvalid;
   const validModel = modelFields.every((field) => byId(field).validity.valid);
-  byId("submit").disabled = !complete || !validModel || !(measurements.rows.length || hasModel || record.approved);
+  byId("submit").disabled = !complete || !validModel || badgeInvalid
+    || !(measurements.rows.length || hasModel || badgeText || record.approved);
 }
 
 function formValues() {
@@ -293,7 +314,10 @@ function formValues() {
     const value = byId(field).value;
     return [field, value && field !== "size" ? Number(value) : value || null];
   }));
-  return { measure, model: Object.values(model).some((value) => value !== null) ? model : null };
+  const badge = byId("badge-text").value
+    ? { text: byId("badge-text").value, start: byId("badge-start").value, end: byId("badge-end").value }
+    : null;
+  return { measure, model: Object.values(model).some((value) => value !== null) ? model : null, badge };
 }
 
 function persist(next, feedback) {
