@@ -80,7 +80,7 @@
   <section aria-labelledby="editor-title">
     <h2 id="editor-title">상품 정보</h2>
     <label id="lookup">상품 번호 (item id) <input id="product-id" autocomplete="off" spellcheck="false" aria-describedby="lookup-error"></label>
-    <p class="note" id="lookup-hint">예: denim · tee · shirt · cardigan · skirt · bag</p>
+    <p class="note" id="lookup-hint">예: 1001 와이드 데님 팬츠 · 1005 코튼 롱 스커트 (데일리핏 상품 상세의 상품번호)</p>
     <p id="lookup-error" class="warning" role="status"></p>
     <div id="editor" hidden>
       <div class="heading"><h3 id="product-name"></h3><span id="state" class="status"></span></div>
@@ -119,12 +119,12 @@
 <script>
 // Initial values mirror the product catalog in a.html.
 const PRODUCTS = [
-  {"id":"denim","name":"와이드 데님 팬츠","sizes":["S","M","L"],"measure":{"cols":["허리","허벅지","밑위","총장"],"rows":{"S":[72,31,28,100],"M":[76,32.5,29,101],"L":[80,34,30,102]}},"model":{"height":168,"weight":54,"size":"M"}},
-  {"id":"tee","name":"베이직 반팔 티셔츠","sizes":["S","M","L"],"measure":{"cols":["어깨","가슴","총장"],"rows":{"S":[44,50,66],"M":[46,53,68],"L":[48,56,70]}},"model":null},
-  {"id":"shirt","name":"오버핏 린넨 셔츠","sizes":["M","L"],"measure":null,"model":{"height":172,"weight":56,"size":"M"}},
-  {"id":"cardigan","name":"울 블렌드 니트 가디건","sizes":["FREE"],"measure":{"cols":["어깨","가슴","총장"],"rows":{"FREE":[50,58,64]}},"model":{"height":166,"weight":50,"size":"FREE"}},
-  {"id":"skirt","name":"코튼 롱 스커트","sizes":["S","M"],"measure":null,"model":null},
-  {"id":"bag","name":"캔버스 숄더백","sizes":["ONE SIZE"],"measure":null,"model":null}
+  {"id":"1001","name":"와이드 데님 팬츠","sizes":["S","M","L"],"measure":{"cols":["허리","허벅지","밑위","총장"],"rows":{"S":[72,31,28,100],"M":[76,32.5,29,101],"L":[80,34,30,102]}},"model":{"height":168,"weight":54,"size":"M"}},
+  {"id":"1002","name":"베이직 반팔 티셔츠","sizes":["S","M","L"],"measure":{"cols":["어깨","가슴","총장"],"rows":{"S":[44,50,66],"M":[46,53,68],"L":[48,56,70]}},"model":null},
+  {"id":"1003","name":"오버핏 린넨 셔츠","sizes":["M","L"],"measure":null,"model":{"height":172,"weight":56,"size":"M"}},
+  {"id":"1004","name":"울 블렌드 니트 가디건","sizes":["FREE"],"measure":{"cols":["어깨","가슴","총장"],"rows":{"FREE":[50,58,64]}},"model":{"height":166,"weight":50,"size":"FREE"}},
+  {"id":"1005","name":"코튼 롱 스커트","sizes":["S","M"],"measure":null,"model":null},
+  {"id":"1006","name":"캔버스 숄더백","sizes":["ONE SIZE"],"measure":null,"model":null}
 ];
 const STORAGE_PREFIX = "dailyfit.product-review.v1.";
 const EMPTY = "미입력";
