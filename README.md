@@ -8,14 +8,25 @@
 
 ## 실습 방법 (GPT Codex)
 
-1. 오른쪽 위 **Fork**를 눌러 내 계정으로 복제해주세요.
+1. 오른쪽 위 **Fork → Create fork**를 눌러 내 계정으로 복제해주세요. (`내아이디/dailyfit-mall`)
 2. 내 저장소 **Settings → Pages → Branch: main / (root) → Save**를 눌러주세요. (처음 한 번만)
-3. ChatGPT **Codex**에서 GitHub를 연결하고 포크한 내 `dailyfit-mall` 저장소를 선택해주세요.
-4. 구현 요청서를 프롬프트로 넣어주세요. 안마다 파일을 따로 만듭니다.
-   - 예: "index.html을 복사해 a.html을 만들고, a.html만 수정해주세요. 옵션 시트(OptionSheet)의 '옵션 선택' 오른쪽에 '실측표 보기 ›' 링크를 추가하고 … 다른 화면은 바꾸지 마세요."
-5. Codex가 만든 **PR**에서 바뀐 파일과 내용을 확인한 뒤 **Merge**해주세요.
-6. 1~2분 뒤 `https://<내 아이디>.github.io/dailyfit-mall/a.html`에서 확인해주세요.
-7. 안 B는 `b.html`, 안 C는 `c.html`로 같은 방법으로 만들되, 구현 가능한 실행안을 의사결정하여 최종안 1개만 제출해주세요. 
+3. ChatGPT **설정 → Codex 클라우드 → 환경 만들기 → GitHub 연결**에서 포크한 내 `dailyfit-mall` 저장소만 선택해주세요.
+4. Codex 새 채팅에서 환경을 내 저장소로 바꾸고, 아래 프롬프트의 `[ ]` 2곳을 채운 뒤 맨 아래에 노션 템플릿 0의 **최종안 PRD**를 붙여 넣어주세요.
+
+```text
+아래 PRD를 기준으로 [최종안 이름] 프로토타입을 만들어주세요.
+- index.html을 복사해 a.html을 만들고, a.html만 수정해주세요.
+- 바꿀 화면은 [바꿀 화면 이름]입니다. 다른 화면은 바꾸지 마세요.
+- 화면 문구는 PRD의 따옴표 문구를 그대로 써주세요.
+- 데이터는 기존 상품 데이터만 쓰고, 데이터가 없는 상품은 해당 요소를 숨겨주세요.
+- 작업이 끝나면 PR을 만들어주세요.
+
+[PRD]
+(노션 템플릿 0의 최종안 PRD 붙여넣기)
+```
+
+5. Codex가 만든 **PR**에서 상단 저장소가 `내아이디/dailyfit-mall`인지, **Files changed**에 `a.html`만 있는지 확인한 뒤 **Merge**해주세요. 이 원본 저장소(`bea-kang/dailyfit-mall`)로 가는 PR이면 병합하지 말고 닫아주세요.
+6. 1~2분 뒤 `https://<내 아이디>.github.io/dailyfit-mall/a.html`에서 확인하고, 링크와 캡처를 노션 템플릿 2에 붙여주세요.
 
 ## 상품 데이터
 
