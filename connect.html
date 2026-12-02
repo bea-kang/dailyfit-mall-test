@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>운영자 페이지 ↔ 고객 화면 연결</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#111; --sub:#555; --line:#DDD; --card:#F5F5F5; --accent:#033AB4; --soft:#E6EAF3; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#FAFAFA; color:var(--ink); font-family:'Noto Sans KR', system-ui, sans-serif; }
+  header { padding:28px 32px 8px; max-width:1640px; margin:0 auto; }
+  header p.eyebrow { margin:0; font-size:13px; font-weight:700; color:var(--accent); letter-spacing:.02em; }
+  header h1 { margin:6px 0 4px; font-size:26px; }
+  header p.sub { margin:0; color:var(--sub); font-size:14px; line-height:1.6; }
+  .bar { position:sticky; top:0; z-index:5; background:rgba(250,250,250,.94); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); }
+  .bar-in { max-width:1640px; margin:0 auto; padding:12px 32px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .bar .lbl { font-size:12px; color:var(--sub); font-weight:700; margin-right:4px; }
+  .chip { border:1px solid var(--line); background:#fff; padding:8px 12px; font-size:13px; cursor:pointer; font-family:inherit; color:var(--ink); }
+  .chip:hover { border-color:#999; }
+  .chip.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .chip .no { font-family:ui-monospace, Menlo, monospace; font-size:12px; margin-right:6px; }
+  .chip .st { font-size:11px; color:var(--sub); margin-left:6px; }
+  .chip.on .st { color:#ccc; }
+  .sep { width:1px; height:24px; background:var(--line); margin:0 6px; }
+  .act { border:1px solid var(--accent); color:var(--accent); background:#fff; padding:8px 14px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .act:hover { background:var(--soft); }
+  .act.ghost { border-color:var(--line); color:var(--sub); font-weight:500; }
+  main { max-width:1640px; margin:0 auto; padding:24px 32px 48px; display:grid; grid-template-columns:minmax(560px, 1fr) auto 380px; gap:28px; align-items:start; }
+  .col { display:flex; flex-direction:column; gap:10px; }
+  .col.center { align-items:center; }
+  .cap { margin:0; font-size:14px; font-weight:700; display:flex; gap:8px; align-items:center; }
+  .cap .file { font-family:ui-monospace, Menlo, monospace; font-size:12px; color:var(--sub); font-weight:500; }
+  .cap .dot { width:10px; height:10px; background:#999; }
+  .cap.new .dot { background:var(--accent); }
+  .admin { width:100%; height:820px; border:1px solid var(--line); background:#fff; }
+  .admin iframe, .phone iframe { width:100%; height:100%; border:0; display:block; }
+  .phone { width:390px; height:780px; border:10px solid #1C1C1E; border-radius:44px; overflow:hidden; background:#fff; box-shadow:0 16px 40px rgba(0,0,0,.16); transition:box-shadow .2s; }
+  .phone.flash { box-shadow:0 0 0 6px var(--accent), 0 16px 40px rgba(0,0,0,.16); }
+  .arrow { font-size:13px; color:var(--sub); text-align:center; line-height:1.5; }
+  aside.notes { display:flex; flex-direction:column; gap:12px; }
+  aside h2 { font-size:16px; margin:6px 0 0; }
+  .box { background:#fff; border:1px solid var(--line); padding:14px 16px; display:flex; flex-direction:column; gap:8px; font-size:13px; }
+  .box .row { display:flex; justify-content:space-between; gap:8px; }
+  .box .k { color:var(--sub); }
+  .pill { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; background:var(--card); }
+  .pill.ok { background:var(--soft); color:var(--accent); }
+  .pill.wait { background:#FFF2CC; color:#7A5B00; }
+  .pill.bad { background:#FDE7E7; color:#B42318; }
+  table.v { width:100%; border-collapse:collapse; font-size:12px; }
+  table.v th, table.v td { border:1px solid var(--line); padding:5px 6px; text-align:center; }
+  table.v th { background:var(--card); color:var(--sub); font-weight:700; }
+  table.v td.chg { background:#FFF2CC; font-weight:700; }
+  .muted { color:var(--sub); font-size:12px; line-height:1.5; }
+  .log { font-family:ui-monospace, Menlo, monospace; font-size:12px; background:#111; color:#9FE3A4; padding:10px 12px; min-height:96px; max-height:240px; overflow:auto; white-space:pre-wrap; line-height:1.55; }
+  .log:empty::before { content:'운영자 페이지에서 저장 · 검수 요청 · 승인하면 여기에 기록됩니다'; color:#777; }
+  ol.steps { margin:0; padding-left:18px; font-size:13px; line-height:1.7; }
+  footer { max-width:1640px; margin:0 auto; padding:0 32px 32px; font-size:12px; color:#767676; }
+  @media (max-width:1400px) { main { grid-template-columns:1fr auto; } aside.notes { grid-column:1 / -1; } }
+  @media (max-width:980px) {
+    header, .bar-in, main, footer { padding-left:16px; padding-right:16px; }
+    main { grid-template-columns:1fr; }
+    .admin { height:720px; }
+    .phone { width:100%; max-width:390px; height:720px; }
+    .col.center { align-items:stretch; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">심화 실시간 강의 5 · 운영자 페이지 연결 확인</p>
+  <h1>운영자 페이지에서 바꾸면 고객 화면이 바뀌는지 확인</h1>
+  <p class="sub">왼쪽 admin.html에서 입력 · 검수 요청 · 승인하면, 가운데 a.html이 같은 브라우저 저장소를 읽어 바로 바뀝니다. 오른쪽에서 지금 고객에게 보이는 값과 작성 중인 값을 비교합니다.</p>
+</header>
+
+<div class="bar"><div class="bar-in" id="bar">
+  <span class="lbl">상품 번호</span>
+  <span class="sep"></span>
+  <button class="act" id="openSheet">옵션 시트 열기</button>
+  <button class="act" id="openChart">실측표 보기 누르기</button>
+  <button class="act" id="openHome">상품 목록 보기</button>
+  <button class="act ghost" id="reset">데이터 초기화</button>
+</div></div>
+
+<main>
+  <div class="col">
+    <p class="cap"><span class="dot"></span>운영자 페이지 <span class="file">admin.html</span></p>
+    <div class="admin"><iframe id="admin" src="admin.html" title="운영자 페이지"></iframe></div>
+  </div>
+  <div class="col center">
+    <p class="cap new"><span class="dot"></span>고객 화면 <span class="file">a.html</span></p>
+    <div class="phone" id="phone"><iframe id="shop" src="a.html" title="고객 화면"></iframe></div>
+    <p class="arrow">‘검수 완료’ 값만 노출<br>승인 전에는 이전 승인 값 유지</p>
+  </div>
+  <aside class="notes">
+    <h2>선택 상품</h2>
+    <div class="box" id="summary"></div>
+    <h2>고객 화면 값 vs 작성 중 값 (cm)</h2>
+    <div class="box" id="values"></div>
+    <h2>변경 기록</h2>
+    <div class="log" id="log"></div>
+    <h2>시연 순서</h2>
+    <ol class="steps">
+      <li>1005 · 실측 입력 → ‘검수 요청’ → ‘검토자’ → ‘승인’ → ‘실측표 보기 ›’ 노출</li>
+      <li>1001 · 허리 M 76 → 78 · ‘검수 요청’ → 고객 화면 76 유지 → ‘승인’ 후 78</li>
+      <li>1005 · 뱃지 ‘롱기장 추가’ + 노출 기간 → ‘승인’ → 상품 목록 · 상세 뱃지</li>
+    </ol>
+  </aside>
+</main>
+<footer>실습용 가상 쇼핑몰입니다. 저장은 이 브라우저 안(localStorage)에서만 이루어지고, 실제 판매 · 결제 · 개인정보 입력이 없습니다.</footer>
+
+<script>
+  const PREFIX = 'dailyfit.product-review.v1.';
+  const admin = document.getElementById('admin');
+  const shop = document.getElementById('shop');
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  let current = '1001';
+  let products = [];
+
+  const inFrame = (f, code) => { try { return f.contentWindow.eval(code); } catch (e) { return undefined; } };
+  const ready = (f) => inFrame(f, 'typeof render === "function" || typeof loadProduct === "function"') === true;
+
+  function recordOf(id) {
+    const r = inFrame(admin, `(() => { const p = PRODUCTS.find(x => x.id === ${JSON.stringify(id)}); return p ? readRecord(p).record : null; })()`);
+    return r ? JSON.parse(JSON.stringify(r)) : null;
+  }
+  const productOf = (id) => products.find(p => p.id === id);
+  const pillClass = (s) => s === '검수 완료' ? 'ok' : s === '검수 대기' ? 'wait' : s === '수정 요청' ? 'bad' : '';
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function renderBar() {
+    const bar = document.getElementById('bar');
+    bar.querySelectorAll('.chip').forEach(c => c.remove());
+    const sep = bar.querySelector('.sep');
+    for (const p of products) {
+      const rec = recordOf(p.id);
+      const b = document.createElement('button');
+      b.className = 'chip' + (p.id === current ? ' on' : '');
+      b.innerHTML = `<span class="no">${esc(p.id)}</span>${esc(p.name)}<span class="st">${esc(rec?.status)}</span>`;
+      b.onclick = () => select(p.id, true);
+      bar.insertBefore(b, sep);
+    }
+  }
+
+  function measureTable(m, other) {
+    if (!m) return '<p class="muted">없음</p>';
+    const sizes = Object.keys(m.rows);
+    let h = '<table class="v"><tr><th></th>' + sizes.map(s => `<th>${esc(s)}</th>`).join('') + '</tr>';
+    m.cols.forEach((col, i) => {
+      h += `<tr><th>${esc(col)}</th>` + sizes.map(s => {
+        const v = m.rows[s]?.[i];
+        const o = other ? other.rows?.[s]?.[other.cols.indexOf(col)] : v;
+        return `<td class="${other && o !== v ? 'chg' : ''}">${esc(v)}</td>`;
+      }).join('') + '</tr>';
+    });
+    return h + '</table>';
+  }
+  const badgeText = (b) => b?.text ? `‘${esc(b.text)}’ ${esc(b.start)} ~ ${esc(b.end)}` : '없음';
+
+  function renderPanel() {
+    const p = productOf(current); const rec = recordOf(current);
+    if (!p || !rec) return;
+    document.getElementById('summary').innerHTML =
+      `<div class="row"><span class="k">상품</span><b>${esc(p.id)} · ${esc(p.name)}</b></div>` +
+      `<div class="row"><span class="k">상태</span><span class="pill ${pillClass(rec.status)}">${esc(rec.status)}</span></div>` +
+      `<div class="row"><span class="k">뱃지 (고객 화면)</span><span>${badgeText(rec.approved?.badge)}</span></div>` +
+      (rec.reason ? `<div class="row"><span class="k">반려 사유</span><span>${esc(rec.reason)}</span></div>` : '');
+    const draft = rec.draft;
+    document.getElementById('values').innerHTML =
+      `<p class="muted"><b>고객 화면 (검수 완료 값)</b></p>${measureTable(rec.approved?.measure)}` +
+      (draft ? `<p class="muted"><b>작성 중 (${esc(rec.status)})</b> · 노란 칸이 승인 전 바뀐 값</p>${measureTable(draft.measure, rec.approved?.measure)}` +
+               `<p class="muted">작성 중 뱃지: ${badgeText(draft.badge)}</p>` : '<p class="muted">작성 중인 값 없음</p>');
+  }
+
+  async function select(id, openSheet) {
+    current = id;
+    const input = inFrame(admin, 'document.getElementById("product-id")');
+    if (input && input.value !== id) { input.value = id; input.dispatchEvent(new Event('input', { bubbles: true })); }
+    inFrame(shop, `go('detail', ${JSON.stringify(id)})`);
+    if (openSheet) { await wait(60); inFrame(shop, 'openSheet()'); }
+    renderBar(); renderPanel();
+  }
+
+  function cellDiff(a, b) {
+    const out = [];
+    if (!a || !b) return out;
+    for (const s of Object.keys(b.rows)) b.cols.forEach((col, i) => {
+      const before = a.rows?.[s]?.[a.cols.indexOf(col)], after = b.rows[s][i];
+      if (before !== after) out.push(`${col} ${s} ${before ?? '-'} → ${after}`);
+    });
+    return out;
+  }
+
+  function log(line) {
+    const el = document.getElementById('log');
+    el.textContent += `${new Date().toTimeString().slice(0, 8)}  ${line}\n`;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function flash() {
+    const ph = document.getElementById('phone');
+    ph.classList.add('flash'); setTimeout(() => ph.classList.remove('flash'), 900);
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === null) { log('데이터 초기화 → 처음 상태'); flash(); renderBar(); renderPanel(); return; }
+    if (!e.key?.startsWith(PREFIX)) return;
+    const id = e.key.slice(PREFIX.length);
+    const p = productOf(id);
+    const initial = p && (p.measure || p.model) ? { status: '검수 완료', approved: { measure: p.measure, model: p.model } } : { status: '미입력', approved: null };
+    const before = e.oldValue ? JSON.parse(e.oldValue) : initial;
+    const after = e.newValue ? JSON.parse(e.newValue) : null;
+    const name = p ? `${id} ${p.name}` : id;
+    if (!after) { log(`${name}: 초기화`); flash(); }
+    else {
+      let line = `${name}: ${before.status} → ${after.status}`;
+      const norm = (a) => JSON.stringify({ measure: a?.measure ?? null, model: a?.model ?? null, badge: a?.badge ?? null });
+      const approvedChanged = norm(before.approved) !== norm(after.approved);
+      if (approvedChanged) {
+        const d = cellDiff(before.approved?.measure ?? null, after.approved?.measure);
+        line += ' · 고객 화면 반영' + (d.length ? ` (${d.join(', ')})` : after.approved?.measure && !before.approved?.measure ? ' (실측표 새로 노출)' : '');
+        if (after.approved?.badge?.text) line += ` · 뱃지 ‘${after.approved.badge.text}’`;
+        flash();
+      } else if (after.status === '검수 대기') {
+        line += before.approved ? ' · 고객 화면은 이전 승인 값 유지' : ' · 고객 화면은 승인 전까지 미노출';
+      }
+      log(line);
+    }
+    if (id !== current) current = id;
+    renderBar(); renderPanel();
+  });
+
+  document.getElementById('openSheet').onclick = () => select(current, true);
+  document.getElementById('openChart').onclick = async () => {
+    await select(current, true); await wait(60);
+    if (!inFrame(shop, 'document.querySelector(".measure-link")')) { log(`${current}: 검수 완료된 실측 없음 → ‘실측표 보기’ 미노출`); return; }
+    inFrame(shop, 'openSizeChart()');
+  };
+  document.getElementById('openHome').onclick = () => { inFrame(shop, "go('home')"); inFrame(shop, 'scrollTo(0, 0)'); };
+  document.getElementById('reset').onclick = () => {
+    inFrame(admin, 'document.getElementById("reset").click()');
+    inFrame(shop, 'render()');
+    log('데이터 초기화 → 처음 상태'); flash(); renderBar(); renderPanel();
+  };
+
+  function followAdmin() {
+    const input = inFrame(admin, 'document.getElementById("product-id")');
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const id = input.value.trim();
+      if (productOf(id) && id !== current) { current = id; inFrame(shop, `go('detail', ${JSON.stringify(id)})`); renderBar(); renderPanel(); }
+    });
+  }
+
+  let loaded = 0;
+  [admin, shop].forEach(f => f.addEventListener('load', async () => {
+    if (++loaded < 2) return;
+    products = JSON.parse(JSON.stringify(inFrame(admin, 'PRODUCTS') || []));
+    followAdmin();
+    await select(current, true);
+  }));
+</script>
+</body>
+</html>
