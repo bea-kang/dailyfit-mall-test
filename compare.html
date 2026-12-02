@@ -111,6 +111,8 @@
 
 <script>
   let current = 'denim';
+  // 원본 index.html은 기존 id, a.html은 상품 번호(item id)를 씁니다.
+  const ITEM_NO = { denim: '1001', tee: '1002', shirt: '1003', cardigan: '1004', skirt: '1005', bag: '1006' };
   const frames = () => [document.getElementById('before'), document.getElementById('after')];
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   const st = (f) => f.contentWindow.eval('state');
@@ -118,7 +120,7 @@
   function ready(f) { try { return !!f.contentWindow.eval('typeof state !== "undefined" && typeof render === "function"'); } catch (e) { return false; } }
 
   async function toDetail(f, id) {
-    const s = st(f); s.page = 'detail'; s.productId = id; s.sheetOpen = false; s.selectedSize = null;
+    const s = st(f); s.page = 'detail'; s.productId = f.id === 'after' ? ITEM_NO[id] : id; s.sheetOpen = false; s.selectedSize = null;
     f.contentWindow.eval('render()'); f.contentWindow.scrollTo(0, 0);
   }
   async function openSheetIn(f) {
