@@ -269,7 +269,7 @@ function loadProduct() {
 }
 
 function validMeasurement(value) {
-  return /^\d+(?:\.\d+)?$/.test(value) && Number(value) >= 1 && Number(value) <= 200;
+  return /^\d+(?:\.\d+)?$/.test(value) && Number(value) >= 1 && Number(value) <= 10000;
 }
 
 function updateValidation() {
